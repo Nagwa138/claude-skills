@@ -1,0 +1,35 @@
+name: validate skills
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  structure:
+    name: skill structure
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify every skill directory has a well-formed SKILL.md
+        shell: bash
+        run: |
+          failed=0
+          for dir in */; do
+            name="${dir%/}"
+            [ "$name" = ".github" ] && continue
+            file="${dir}SKILL.md"
+            if [ ! -f "$file" ]; then
+              echo "::error file=${file}::missing SKILL.md"
+              failed=1
+              continue
+            fi
+            head -1 "$file" | grep -q '^---$' \
+              || { echo "::error file=${file}::missing YAML frontmatter"; failed=1; }
+            grep -q '^name:' "$file" \
+              || { echo "::error file=${file}::frontmatter missing 'name:'"; failed=1; }
+            grep -q '^description:' "$file" \
+              || { echo "::error file=${file}::frontmatter missing 'description:'"; failed=1; }
+            [ $failed -eq 0 ] && echo "ok  ${file}"
+          done
+          exit $failed

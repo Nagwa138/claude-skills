@@ -15,14 +15,29 @@ A small set of [Claude Code](https://docs.claude.com/en/docs/claude-code) skills
 
 ## The flow
 
-```
-/requirements → /plan → /develop → /test → /review → /verify-docs
-                           ↑                  ↓
-                           └─ if changes-requested ─┘
+```mermaid
+flowchart LR
+    A([/requirements]) --> R[(REQUIREMENTS.md)]
+    R --> B([/plan])
+    B --> T[(TASKS.md)]
+    T --> C([/develop])
+    C --> D([/test])
+    D -- tests green --> E([/review])
+    D -- tests red --> C
+    E -- approved --> N{more tasks?}
+    E -- changes-requested --> C
+    N -- yes --> C
+    N -- no --> F([/verify-docs])
+    F --> G[(audit-YYYY-MM-DD.md)]
+
+    classDef skill fill:#36BCF7,stroke:#0D1117,color:#0D1117,font-weight:bold
+    classDef doc fill:#0D1117,stroke:#36BCF7,color:#36BCF7
+    class A,B,C,D,E,F skill
+    class R,T,G doc
 ```
 
 - **`REQUIREMENTS.md`** is the single source of truth — set once, referenced forever.
-- **`TASKS.md`** is the running build-progress ledger (each task has `pending` / `in-progress` / `done` / `reviewed` status plus a `### Review` block).
+- **`TASKS.md`** is the running build-progress ledger (each task has `pending` / `in-progress` / `done` / `reviewed` status plus `### Tests` and `### Review` blocks).
 - **`audit-YYYY-MM-DD.md`** captures what slipped past task reviews.
 
 ## Install
