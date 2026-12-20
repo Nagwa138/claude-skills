@@ -11,7 +11,7 @@ A small set of [Claude Code](https://docs.claude.com/en/docs/claude-code) skills
 | **`/develop`** | Implements one pending task at a time. Marks it `in-progress`, writes the code scoped strictly to that task, marks it `done`. One task in-progress at a time. |
 | **`/test`** | Writes tests for the just-developed task's acceptance bullets. Runs `go test ./...` (or project equivalent). If tests fail because of a code bug, sends the task back to `/develop`. |
 | **`/review`** | Assumes tests are green. Audits the code against the requirement for edge cases, scope creep, security/data risks. Verdict `approved` or `changes-requested`. |
-| **`/team-docs`** | Creates and maintains a `team-docs/` folder with ARCHITECTURE, CODE_MAP, DEVELOPMENT, DECISIONS, CONVENTIONS, GLOSSARY. Bootstraps on first run, then updates only what the latest reviewed task changed. Keeps onboarding docs permanently in sync with the code. |
+| **`/team-docs`** | Maintains a lean `team-docs/` folder — three files only: `SYSTEM.md` (components / features / endpoints as facts) and `PROCESSES.md` (Mermaid diagrams for key workflows), plus a README index. Bootstraps on first run, then updates only what the latest reviewed task changed. |
 | **`/verify-docs`** | End-of-phase audit. Walks every requirement, finds evidence (or absence) in code, classifies as implemented / partial / missing / divergent. Produces `audit-YYYY-MM-DD.md`. |
 
 ## The flow

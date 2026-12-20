@@ -1,75 +1,105 @@
 ---
 name: team-docs
-description: Generate and maintain a team-docs/ folder with developer-facing documentation. Creates the folder with initial docs on first run; otherwise updates only the sections affected by the most recent reviewed task. Use after /review approves a task, or when the user says "update team docs", "team docs", "sync docs", "refresh team docs".
+description: Generate and maintain a lean team-docs/ folder. Three files only — SYSTEM.md (components / features / endpoints) and PROCESSES.md (Mermaid diagrams of each key workflow), plus a README index. Creates the folder on first run; otherwise updates only what the latest reviewed task changed. Use after /review approves a task, or when the user says "update team docs", "team docs", "sync docs".
 ---
 
 # Maintain team-docs/
 
-Keep `team-docs/` accurate so any developer joining the project can understand the system, the code layout, the setup, and the architectural decisions — without asking the original author.
+Lean onboarding documentation. Only three files. Facts live in `SYSTEM.md`, flows live in `PROCESSES.md`.
 
-## The folder structure
+## Folder structure
 
 ```
 team-docs/
-├── README.md         Index with links to every doc below + last-synced marker
-├── ARCHITECTURE.md   High-level system design, components, data flow (Mermaid diagrams)
-├── CODE_MAP.md       Directory tree with one-line explanations of folders + key files
-├── DEVELOPMENT.md    Setup, build, run, test, debug, environment variables
-├── DECISIONS.md      ADR-style log of significant architectural decisions
-├── CONVENTIONS.md    Code style, naming, error handling, testing patterns
-└── GLOSSARY.md       Domain-specific terms (only if the project is domain-heavy)
+├── README.md       Index + last-synced marker
+├── SYSTEM.md       Components · Features · Endpoints
+└── PROCESSES.md    Mermaid diagrams for each key workflow
 ```
+
+## What goes in SYSTEM.md
+
+Exactly three sections, in this order:
+
+### Components
+Every major piece of the system, one line each. Pulled from `cmd/` entries, top-level service folders, or deployable binaries.
+
+Example:
+- `ecommerce` — central HTTP server · dashboard REST API · canonical Postgres state
+- `minipc` — on-site agent · SQLite mirror · RS-485 cell-board driver
+- `admin` — ops CLI (create-user, test-open-cell, issue-license)
+
+### Features
+User-facing features grouped by persona. Each row: **persona · feature · linked requirement IDs**.
+
+Example:
+| Persona | Feature | Covers |
+|---|---|---|
+| order_manager | Create order and book a cell | R4, R6 |
+| courier | Drop parcel via kiosk code | R15 |
+| customer | Pickup parcel via kiosk code | R15 |
+| owner | Manage lockers, Mini-PCs, billing templates | R29, R30 |
+
+### Endpoints
+One table per service. Columns: **Method · Path · Purpose**.
+
+Example (ecommerce):
+| Method | Path | Purpose |
+|---|---|---|
+| GET | `/api/health-check/` | Service health probe |
+| POST | `/api/create-order/` | Allocate cell + generate codes |
+| POST | `/api/create-minipc/` | Register / heartbeat a Mini-PC |
+
+## What goes in PROCESSES.md
+
+Pick the **3–6 most important workflows** — not every flow. For each:
+- Short title
+- 1–2 lines of context
+- One Mermaid diagram
+- Nothing else
+
+Pick the chart type by the flow's shape:
+- Inter-service message exchange → `sequenceDiagram`
+- Entity lifecycle with discrete states → `stateDiagram-v2`
+- Decision-heavy branching pipeline → `flowchart LR`
+
+Candidates for Smart Locker / similar systems: order creation · courier drop · customer pickup · order expiry · Mini-PC heartbeat · license verification.
 
 ## Steps
 
-### First-time run (folder missing)
+### First run (folder missing)
 
-1. Check if `team-docs/` exists. If not, this is a bootstrap run.
-2. Read everything you can find in the repo:
-   - `REQUIREMENTS.md`, `TASKS.md`, root `README.md`, `CLAUDE.md`
-   - Package manifests: `go.mod`, `package.json`, `requirements.txt`, `composer.json`, `pubspec.yaml`, `Cargo.toml`
-   - Top-level folder names and a sample of source files from each
-   - CI configs (`.github/workflows/`, `Makefile`, `docker-compose.yml`)
-3. Create `team-docs/` and generate every file listed above. Fill with real content pulled from what you read — no placeholders.
-4. `ARCHITECTURE.md`: include at least one Mermaid diagram showing main components and data flow. Describe each component in 1-2 sentences.
-5. `CODE_MAP.md`: walk every top-level folder and the main source folder(s); one clear line per folder; highlight key files (`main.go`, `settings.py`, etc.).
-6. `DEVELOPMENT.md`: list the exact commands to install, build, run tests, lint, and deploy — pulled from CI / scripts / Makefile, otherwise inferred from the manifest. Include an "env vars" table with name, purpose, example.
-7. `DECISIONS.md`: start with any decisions already captured (e.g. a "Decisions log" in REQUIREMENTS.md). Format each as an ADR: *Date · Context · Decision · Consequences*.
-8. `CONVENTIONS.md`: start with language defaults (gofmt + golangci-lint for Go, PEP8 for Python, PSR-12 for PHP, etc.) + any explicit conventions found in code (naming, error wrapping, test layout).
-9. `GLOSSARY.md`: extract 5-15 domain terms a new dev would Google. One line per term. Skip if the project isn't domain-heavy.
-10. Write `README.md` last — index every file with a one-line summary and a footer: `Last synced: <YYYY-MM-DD> · bootstrap`.
-11. Append a bootstrap entry to `DECISIONS.md`.
+1. Read `REQUIREMENTS.md`, `TASKS.md`, root `README.md`, manifests (`go.mod`, `package.json`, etc.), top-level folders, and a sample of route files.
+2. Create `team-docs/` with the three files above.
+3. **SYSTEM.md** — populate from the sources above. Keep every entry one line. No prose paragraphs.
+4. **PROCESSES.md** — identify 3–6 key workflows from `REQUIREMENTS.md` acceptance criteria. One Mermaid diagram each. Nothing else.
+5. **README.md** — short index + footer: `Last synced: <YYYY-MM-DD> · bootstrap`.
+6. Report what you created.
 
 ### Subsequent runs (folder exists)
 
 1. Read `team-docs/README.md` footer to find the last-synced task ID.
-2. Read `TASKS.md`. Find every task with `Status: reviewed` whose ID is greater than the last-synced one.
-3. For each unsynced task, read the files listed under **Files (predicted)** plus any file git shows was actually changed since the task started (`git log --name-only <start>..HEAD`).
-4. Decide which doc(s) need updating per change:
+2. Read `TASKS.md`. For every task with `Status: reviewed` whose ID is higher than the last synced:
+3. Apply this routing table — nothing else gets touched:
 
-   | Change in code | Doc to update |
+   | Change | Update |
    |---|---|
-   | New package / folder / top-level directory | `CODE_MAP.md` |
-   | New dependency added to a manifest | `DEVELOPMENT.md` |
-   | Changed build / run / test / env-var instructions | `DEVELOPMENT.md` |
-   | New service / API / component / data flow | `ARCHITECTURE.md` (update diagram + prose) |
-   | New or changed data model entity or relation | `ARCHITECTURE.md` (data model section) |
-   | New naming rule / pattern / convention established | `CONVENTIONS.md` |
-   | Significant architectural choice made | Append an ADR to `DECISIONS.md` |
-   | New domain term introduced in code or docs | `GLOSSARY.md` |
+   | New component / service / binary | `SYSTEM.md` → Components |
+   | New user-facing feature | `SYSTEM.md` → Features (with R* IDs) |
+   | New endpoint | `SYSTEM.md` → Endpoints |
+   | New or changed workflow | `PROCESSES.md` (replace or add the diagram) |
 
-5. Make surgical edits — never rewrite a whole doc when a small change would do.
-6. Update `README.md` footer: `Last synced: <YYYY-MM-DD> · task T<N>`.
-7. Report to the user: which docs you touched and which tasks you synced, in a 3-5 line summary.
+4. If nothing above matched, say so and skip the sync.
+5. Update `README.md` footer: `Last synced: <YYYY-MM-DD> · task T<N>`.
+6. Report in 2-4 lines: which docs you touched, which tasks you synced.
 
 ## Rules
 
-- Write for a developer joining next Monday who has never seen this project.
-- Prefer short, scannable sections. Use tables, bulleted lists, and Mermaid diagrams over long prose.
-- Every ARCHITECTURE diagram MUST be Mermaid, not ASCII.
-- No marketing language. No emojis. Facts and examples only.
-- Do not duplicate content across files — link between them instead.
-- Do not touch production source code. Only read.
-- If the only recent task was trivial (fixed a typo, bumped a version), say so and skip the sync.
-- Never leave `TODO` / `TBD` / `FIXME` in team-docs. If something is unknown, write what IS known and tag it: `[unconfirmed]`.
-- Preserve the last-synced marker format exactly so future runs can parse it: `Last synced: YYYY-MM-DD · task T<N>` (or `bootstrap`).
+- Three files. Never create a fourth.
+- Bullets, tables, Mermaid diagrams. No prose paragraphs.
+- Every feature row references the `R*` IDs it fulfills.
+- Every endpoint has one and only one short purpose line.
+- Every diagram is Mermaid. Pick the shortest chart type that works.
+- Don't duplicate: facts live in SYSTEM.md, flows in PROCESSES.md.
+- Don't touch production source code. Only read.
+- Never leave `TODO` / `TBD` / `FIXME`. If unknown, write what IS known and tag it `[unconfirmed]`.
+- Preserve the marker format so future runs can parse it: `Last synced: YYYY-MM-DD · task T<N>` or `Last synced: YYYY-MM-DD · bootstrap`.
