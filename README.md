@@ -1,8 +1,8 @@
 # claude-skills
 
-A small set of [Claude Code](https://docs.claude.com/en/docs/claude-code) skills that implement a disciplined requirements → plan → develop → test → review → verify loop for software projects.
+A small set of [Claude Code](https://docs.claude.com/en/docs/claude-code) skills that implement a disciplined `requirements → plan → develop → test → review → team-docs → verify` loop for software projects.
 
-## The six skills
+## The seven skills
 
 | Skill | What it does |
 |---|---|
@@ -11,6 +11,7 @@ A small set of [Claude Code](https://docs.claude.com/en/docs/claude-code) skills
 | **`/develop`** | Implements one pending task at a time. Marks it `in-progress`, writes the code scoped strictly to that task, marks it `done`. One task in-progress at a time. |
 | **`/test`** | Writes tests for the just-developed task's acceptance bullets. Runs `go test ./...` (or project equivalent). If tests fail because of a code bug, sends the task back to `/develop`. |
 | **`/review`** | Assumes tests are green. Audits the code against the requirement for edge cases, scope creep, security/data risks. Verdict `approved` or `changes-requested`. |
+| **`/team-docs`** | Creates and maintains a `team-docs/` folder with ARCHITECTURE, CODE_MAP, DEVELOPMENT, DECISIONS, CONVENTIONS, GLOSSARY. Bootstraps on first run, then updates only what the latest reviewed task changed. Keeps onboarding docs permanently in sync with the code. |
 | **`/verify-docs`** | End-of-phase audit. Walks every requirement, finds evidence (or absence) in code, classifies as implemented / partial / missing / divergent. Produces `audit-YYYY-MM-DD.md`. |
 
 ## The flow
@@ -24,20 +25,23 @@ flowchart LR
     C --> D([/test])
     D -- tests green --> E([/review])
     D -- tests red --> C
-    E -- approved --> N{more tasks?}
+    E -- approved --> S([/team-docs])
     E -- changes-requested --> C
+    S --> TD[(team-docs/)]
+    S --> N{more tasks?}
     N -- yes --> C
     N -- no --> F([/verify-docs])
     F --> G[(audit-YYYY-MM-DD.md)]
 
     classDef skill fill:#36BCF7,stroke:#0D1117,color:#0D1117,font-weight:bold
     classDef doc fill:#0D1117,stroke:#36BCF7,color:#36BCF7
-    class A,B,C,D,E,F skill
-    class R,T,G doc
+    class A,B,C,D,E,F,S skill
+    class R,T,G,TD doc
 ```
 
 - **`REQUIREMENTS.md`** is the single source of truth — set once, referenced forever.
 - **`TASKS.md`** is the running build-progress ledger (each task has `pending` / `in-progress` / `done` / `reviewed` status plus `### Tests` and `### Review` blocks).
+- **`team-docs/`** is the living onboarding library for human developers — architecture, code map, setup, decisions, conventions, glossary. Updated after each reviewed task.
 - **`audit-YYYY-MM-DD.md`** captures what slipped past task reviews.
 
 ## Install
@@ -83,7 +87,8 @@ you> /plan                      # → produces TASKS.md
 you> /develop                   # → implements next task
 you> /test                      # → writes + runs tests
 you> /review                    # → audits against requirement
-# loop /develop → /test → /review until all tasks reviewed
+you> /team-docs                 # → updates team-docs/ with what changed
+# loop /develop → /test → /review → /team-docs until all tasks reviewed
 you> /verify-docs               # → final audit
 ```
 
